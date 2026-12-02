@@ -374,6 +374,22 @@
       // (5 minutes) or CANCELLED (cancelPixil). opts.notOpened(): the Pixil app didn't seem to open (maybe not installed)
       viaPixil: viaPixil,
       cancelPixil: function () { stopPixil(); },
+      // Friends are the Pixil account's (the people it follows): the same list in Pixil and every game.
+      // findPlayers(text) -> [{ id, username, name, avatar }]; addFriend(id) -> { following: true } (never unfollows)
+      findPlayers: function (q) {
+        q = String(q || '').trim(); if (q.length < 2) return Promise.resolve([]);
+        return api('GET', '/users/search/' + encodeURIComponent(q.slice(0, 30))).then(function (d) {
+          var me = (auth() || {}).user || {};
+          return (d.users || []).filter(function (u) { return u.id !== me.id; })
+            .map(function (u) { return { id: u.id, username: u.username, name: u.displayName || u.username, avatar: u.avatar || null }; });
+        });
+      },
+      addFriend: function (id) {
+        var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in first'));
+        var go = function () { return api('POST', '/users/' + encodeURIComponent(id) + '/follow', null, a.token); };
+        // (the API's follow is a toggle: if they were already followed, follow them again)
+        return go().then(function (d) { return d.following ? d : go(); });
+      },
       // the signed-in player's account token, for calls the game makes to the GameTok API itself (spending Pixils)
       token: function () { var a = auth(); return (a && a.token) || null; }
     },
