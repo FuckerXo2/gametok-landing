@@ -33,8 +33,6 @@ http://www.gametok.co/* https://gametok.co/:splat 301!
 /pricing /index.html 200
 /earn /index.html 200
 /faq /index.html 200
-/privacy /index.html 200
-/terms /index.html 200
 /download / 301!
 /download/* / 301!
 /dashboard / 302
