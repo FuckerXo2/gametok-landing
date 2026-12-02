@@ -1,5 +1,5 @@
 /**
- * GameTok Bridge (v1.3.0)
+ * GameTok Bridge (v1.5.0)
  * https://gametok.co/bridge.js
  * 
  * Lightweight drop-in bridge for indie web games on GameTok.
@@ -11,6 +11,10 @@
  *   short-lived signed session your server verifies with the GameTok API
  * - Multiplayer lobby: GameTok.match.* pairs players; your own server runs the gameplay
  *   and reports the result
+ * - Own app (v1.4, 2026-12-02): a game shipped as its own app (No Rules FC on Capacitor), or a page that sets
+ *   window.GAMETOK_HOST = 'own', has no Pixil app around it: the bridge signs the player in to their Pixil account
+ *   itself (GameTok.account.*), keeps the sign-in on the device and asks the GameTok API for the session directly.
+ *   Same accounts, same Pixils, same sessions; nothing changes for games inside Pixil.
  */
 (function () {
   'use strict';
@@ -51,7 +55,11 @@
   // app go through window.ReactNativeWebView, and the app's replies arrive as message events with
   // no source (a frame's would have one).
   var inApp = !!(window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function');
-  var isGameTok = isInIframe || inApp || hasGameTokParam || hasReferrer;
+  // its own app (Capacitor) or a page that says so: the bridge is the host
+  var isOwn = !inApp && !isInIframe && !!(window.GAMETOK_HOST === 'own' ||
+    (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()));
+  var gameId = (currentScript && currentScript.getAttribute('data-game-id')) || window.GAMETOK_GAME_ID || '';
+  var isGameTok = isInIframe || inApp || isOwn || hasGameTokParam || hasReferrer;
   // Did this message come from GameTok (the frame that embeds us, or the app)?
   function fromHost(event) { return inApp ? (event.source === null || event.source === window) : event.source === window.parent; }
 
@@ -101,7 +109,8 @@
     mute: [],
     unmute: [],
     restart: [],
-    player: []   // the player signed in or out on GameTok (call init() again for the new session)
+    player: [],  // the player signed in or out on GameTok (call init() again for the new session)
+    signin: []   // own app: the game asked for sign-in (GameTok.signIn()): show your sign-in screen
   };
 
   // Pending player-session requests, answered by the parent GameTok player.
@@ -172,7 +181,103 @@
     return err;
   }
 
+  // ---- Own app: the player's Pixil sign-in, kept on this device ----
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  function randomId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  function deviceId() { var d = store.get('gametok.device'); if (!d) { d = randomId('dev_'); store.set('gametok.device', d); } return d; }
+  function auth() { return store.get('gametok.auth'); }          // { token, user } or null
+  function playerChanged() {
+    cachedSession = null; currentPlayer = null;
+    listeners.player.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+  }
+  function api(method, path, body, token) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    return fetch(API_BASE + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw bridgeError(data.code || ('HTTP_' + res.status), data.error || 'Something went wrong');
+        return data;
+      });
+    });
+  }
+  // a reply that signs them in ({ token, user }), or one that wants the emailed code ({ requireCode, email })
+  function signedIn(data) {
+    if (data && data.token) { store.set('gametok.auth', { token: data.token, user: data.user || null }); playerChanged(); return { user: data.user || null }; }
+    if (data && data.requireCode) return { requireCode: true, email: data.email, message: data.message };
+    throw bridgeError('SIGN_IN_FAILED', (data && data.error) || 'Could not sign in');
+  }
+  // Sign in with the Pixil app (v1.5): ask the API, open the Pixil app (it asks the player), collect the sign-in with
+  // the secret only this page holds. Checks every 2 s while the game is on screen, and at once when it comes back.
+  var stopPixil = function () {};
+  function viaPixil(opts) {
+    stopPixil();
+    return api('POST', '/auth/handoff', { app: gameId }).then(function (h) {
+      return new Promise(function (resolve, reject) {
+        var t0 = Date.now(), left = false, timer = null;
+        function onLeave() { left = true; }
+        function stop() { clearTimeout(timer); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('blur', onLeave); window.removeEventListener('pagehide', onLeave); stopPixil = function () {}; }
+        function onShow() { if (document.hidden) left = true; else poll(); }
+        function poll() {
+          clearTimeout(timer);
+          if (document.hidden) return;
+          api('POST', '/auth/handoff/' + h.id + '/claim', { secret: h.secret }).then(function (d) {
+            if (!d.pending) { stop(); resolve(signedIn(d)); return; }
+            if (Date.now() - t0 > 5 * 60000) { stop(); reject(bridgeError('EXPIRED', 'That took too long. Try again.')); return; }
+            timer = setTimeout(poll, 2000);
+          }).catch(function (e) { stop(); reject(e); });
+        }
+        stopPixil = function () { stop(); reject(bridgeError('CANCELLED', 'Cancelled')); };
+        document.addEventListener('visibilitychange', onShow); window.addEventListener('blur', onLeave); window.addEventListener('pagehide', onLeave);
+        location.href = h.open;
+        timer = setTimeout(poll, 2000);
+        // still here after a few seconds: the Pixil app may not be on this phone (keeps waiting: phones are slow to switch)
+        setTimeout(function () { if (!left && !document.hidden && opts && opts.notOpened) opts.notOpened(); }, 4000);
+      });
+    });
+  }
+  // Buying Pixils in a game's own app (v1.5): Apple's store through the app's PixilStore module (StoreKit 2), then the
+  // Pixil API checks Apple's signature and credits the account; the purchase is finished only after that, so one
+  // that never reached the API is sent again next time (retryPurchases).
+  function storeModule() {
+    var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+    return (C.Plugins && C.Plugins.PixilStore) || (C.registerPlugin ? C.registerPlugin('PixilStore') : null);
+  }
+  function verifyPurchase(p) {
+    var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in to buy Pixils'));
+    return api('POST', '/tokbux/verify', { platform: 'ios', productId: p.productId, token: p.jws }, a.token).then(function (d) {
+      // (a fresh session next time: it carries the new balance)
+      return storeModule().finish({ transactionId: p.transactionId }).then(function () { cachedSession = null; return d; });
+    });
+  }
+  function retryPurchases() {
+    var m = storeModule(), a = auth(); if (!m || !a || !a.token) return Promise.resolve(0);
+    return m.unfinished().then(function (r) {
+      var list = (r && r.list) || [];
+      return Promise.all(list.map(function (p) { return verifyPurchase(p).catch(function () {}); })).then(function () { return list.length; });
+    }).catch(function () { return 0; });
+  }
+  function ownSession() {
+    if (!gameId) return Promise.reject(bridgeError('NO_GAME_ID', 'Set data-game-id on the bridge script (the game\'s GameTok id)'));
+    var a = auth(), headers = { 'Content-Type': 'application/json' };
+    if (a && a.token) headers.Authorization = 'Bearer ' + a.token;
+    else { var c = store.get('gametok.client'); if (!c) { c = randomId('guest_'); store.set('gametok.client', c); } headers['X-Client-Id'] = c; }
+    return fetch(API_BASE + '/games/' + encodeURIComponent(gameId) + '/player-session', { method: 'POST', headers: headers }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (r) {
+        // signed out elsewhere (or a sign-in the server doesn't know): a guest now, with a guest session
+        if (a && a.token && (res.status === 401 || r.code === 'NO_PLAYER')) { store.set('gametok.auth', null); playerChanged(); return ownSession(); }
+        if (!res.ok) throw bridgeError(r.code || 'SESSION_FAILED', r.error || 'Could not start a player session');
+        currentPlayer = r.player || null;
+        cachedSession = { session: r.session, expiresAt: Date.now() + (r.expiresIn || 0) * 1000 };
+        return { player: r.player, session: r.session, mode: r.mode, expiresIn: r.expiresIn };
+      });
+    });
+  }
+
   function requestPlayerSession() {
+    if (isOwn) return ownSession();
     return new Promise(function (resolve, reject) {
       if (!isInIframe && !inApp) {
         reject(bridgeError('NOT_IN_GAMETOK', 'Not running inside GameTok. Test your game in the dashboard test player.'));
@@ -234,7 +339,7 @@
   // The public GameTok SDK API
   var GameTok = {
     isGameTok: isGameTok,
-    version: '1.3.0',
+    version: '1.5.0',
 
     // Who's playing? Resolves { player: { id, name, avatar, guest }, session, mode, expiresIn }.
     // player.id is unique to this player in your game only. Send `session` to your server and
@@ -259,7 +364,89 @@
     // Ask GameTok to show its sign-in (a guest who wants to keep their progress everywhere).
     // When they sign in, on('player') fires: call init() again for the signed-in player.
     signIn: function () {
+      if (isOwn) { listeners.signin.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } }); return; }
       postToParent({ type: 'GAMETOK_SIGN_IN_REQUEST' });
+    },
+
+    // Where the game is running: 'app' (inside Pixil), 'frame' (a GameTok web page), 'own' (its own app), or null.
+    host: inApp ? 'app' : isInIframe ? 'frame' : isOwn ? 'own' : null,
+
+    // Own app only: the player's Pixil account on this device. Every call that signs in resolves { user }, or
+    // { requireCode, email } when the account wants the 6-digit code from their email first (then verifyCode).
+    account: {
+      get: function () { var a = auth(); return { signedIn: !!(a && a.token), user: (a && a.user) || null }; },
+      login: function (username, password) {
+        return api('POST', '/auth/login', { username: username, password: password, deviceId: deviceId() }).then(signedIn);
+      },
+      verifyCode: function (email, code) {
+        return api('POST', '/auth/verify-code', { email: email, code: code, deviceId: deviceId(), deviceName: gameTitle || document.title }).then(signedIn);
+      },
+      // { username, password, email, birthday: 'YYYY-MM-DD', displayName }
+      signup: function (f) { return api('POST', '/auth/signup', f || {}).then(signedIn); },
+      // Apple / Google, with the token from the platform's own sign-in sheet: { identityToken } or { idToken }
+      oauth: function (provider, payload) {
+        var body = { provider: provider }; for (var k in (payload || {})) body[k] = payload[k];
+        return api('POST', '/auth/oauth', body).then(signedIn);
+      },
+      logout: function () {
+        var a = auth(); store.set('gametok.auth', null); playerChanged();
+        return a && a.token ? api('POST', '/auth/logout', null, a.token).catch(function () {}) : Promise.resolve();
+      },
+      // Sign in with the Pixil app on this phone: resolves { user } once the player says yes there; rejects EXPIRED
+      // (5 minutes) or CANCELLED (cancelPixil). opts.notOpened(): the Pixil app didn't seem to open (maybe not installed)
+      viaPixil: viaPixil,
+      cancelPixil: function () { stopPixil(); },
+      // deletes the Pixil account for good (everywhere: Pixil and every game), then signs out here. Apple requires it in
+      // any app where an account can be made
+      deleteAccount: function () {
+        var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in first'));
+        return api('DELETE', '/auth/delete-account', null, a.token).then(function () { store.set('gametok.auth', null); playerChanged(); return { deleted: true }; });
+      },
+      // Friends are the Pixil account's (the people it follows): the same list in Pixil and every game.
+      // findPlayers(text) -> [{ id, username, name, avatar }]; addFriend(id) -> { following: true } (never unfollows)
+      findPlayers: function (q) {
+        q = String(q || '').trim(); if (q.length < 2) return Promise.resolve([]);
+        return api('GET', '/users/search/' + encodeURIComponent(q.slice(0, 30))).then(function (d) {
+          var me = (auth() || {}).user || {};
+          return (d.users || []).filter(function (u) { return u.id !== me.id; })
+            .map(function (u) { return { id: u.id, username: u.username, name: u.displayName || u.username, avatar: u.avatar || null }; });
+        });
+      },
+      addFriend: function (id) {
+        var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in first'));
+        var go = function () { return api('POST', '/users/' + encodeURIComponent(id) + '/follow', null, a.token); };
+        // (the API's follow is a toggle: if they were already followed, follow them again)
+        return go().then(function (d) { return d.following ? d : go(); });
+      },
+      // the signed-in player's account token, for calls the game makes to the GameTok API itself (spending Pixils)
+      token: function () { var a = auth(); return (a && a.token) || null; }
+    },
+
+    // Own app only: buying Pixils with Apple. available() false in a browser or inside Pixil (Pixil has its own store).
+    //   packs() -> [{ id, pixils, price }]   buy(id) -> { bought: true } | { cancelled: true } | { pending: true }
+    store: {
+      available: function () { return !!storeModule(); },
+      packs: function () {
+        var m = storeModule(); if (!m) return Promise.reject(bridgeError('NO_STORE', 'Buy Pixils in the Pixil app'));
+        return api('GET', '/tokbux/packs?app=' + encodeURIComponent(gameId)).then(function (d) {
+          var amounts = d.packs || {}, ids = Object.keys(amounts);
+          return m.products({ ids: ids }).then(function (r) {
+            return ((r && r.products) || []).map(function (p) { return { id: p.id, pixils: amounts[p.id], price: p.price, value: p.value }; })
+              .sort(function (a, b) { return a.pixils - b.pixils; });
+          });
+        });
+      },
+      buy: function (id) {
+        var m = storeModule(), a = auth();
+        if (!m) return Promise.reject(bridgeError('NO_STORE', 'Buy Pixils in the Pixil app'));
+        if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in to buy Pixils'));
+        return m.buy({ id: id, account: (a.user && a.user.id) || '' }).then(function (r) {
+          if (r.status === 'cancelled') return { cancelled: true };
+          if (r.status === 'pending') return { pending: true };
+          return verifyPurchase(r).then(function () { return { bought: true }; });
+        });
+      },
+      retry: retryPurchases
     },
 
     // Multiplayer lobby. GameTok pairs players (by code or quick match) and starts the match
@@ -298,7 +485,7 @@
     ready: function () {
       postToParent({
         type: 'GAMETOK_READY',
-        version: '1.3.0',
+        version: '1.5.0',
         creatorName: creatorName,
         creatorHandle: creatorHandle,
         title: gameTitle || document.title
