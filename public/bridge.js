@@ -1,5 +1,5 @@
 /**
- * GameTok Bridge (v1.4.0)
+ * GameTok Bridge (v1.5.0)
  * https://gametok.co/bridge.js
  * 
  * Lightweight drop-in bridge for indie web games on GameTok.
@@ -209,6 +209,35 @@
     if (data && data.requireCode) return { requireCode: true, email: data.email, message: data.message };
     throw bridgeError('SIGN_IN_FAILED', (data && data.error) || 'Could not sign in');
   }
+  // Sign in with the Pixil app (v1.5): ask the API, open the Pixil app (it asks the player), collect the sign-in with
+  // the secret only this page holds. Checks every 2 s while the game is on screen, and at once when it comes back.
+  var stopPixil = function () {};
+  function viaPixil(opts) {
+    stopPixil();
+    return api('POST', '/auth/handoff', { app: gameId }).then(function (h) {
+      return new Promise(function (resolve, reject) {
+        var t0 = Date.now(), left = false, timer = null;
+        function onLeave() { left = true; }
+        function stop() { clearTimeout(timer); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('blur', onLeave); window.removeEventListener('pagehide', onLeave); stopPixil = function () {}; }
+        function onShow() { if (document.hidden) left = true; else poll(); }
+        function poll() {
+          clearTimeout(timer);
+          if (document.hidden) return;
+          api('POST', '/auth/handoff/' + h.id + '/claim', { secret: h.secret }).then(function (d) {
+            if (!d.pending) { stop(); resolve(signedIn(d)); return; }
+            if (Date.now() - t0 > 5 * 60000) { stop(); reject(bridgeError('EXPIRED', 'That took too long. Try again.')); return; }
+            timer = setTimeout(poll, 2000);
+          }).catch(function (e) { stop(); reject(e); });
+        }
+        stopPixil = function () { stop(); reject(bridgeError('CANCELLED', 'Cancelled')); };
+        document.addEventListener('visibilitychange', onShow); window.addEventListener('blur', onLeave); window.addEventListener('pagehide', onLeave);
+        location.href = h.open;
+        timer = setTimeout(poll, 2000);
+        // still here after a few seconds: the Pixil app may not be on this phone (keeps waiting: phones are slow to switch)
+        setTimeout(function () { if (!left && !document.hidden && opts && opts.notOpened) opts.notOpened(); }, 4000);
+      });
+    });
+  }
   function ownSession() {
     if (!gameId) return Promise.reject(bridgeError('NO_GAME_ID', 'Set data-game-id on the bridge script (the game\'s GameTok id)'));
     var a = auth(), headers = { 'Content-Type': 'application/json' };
@@ -288,7 +317,7 @@
   // The public GameTok SDK API
   var GameTok = {
     isGameTok: isGameTok,
-    version: '1.4.0',
+    version: '1.5.0',
 
     // Who's playing? Resolves { player: { id, name, avatar, guest }, session, mode, expiresIn }.
     // player.id is unique to this player in your game only. Send `session` to your server and
@@ -341,6 +370,10 @@
         var a = auth(); store.set('gametok.auth', null); playerChanged();
         return a && a.token ? api('POST', '/auth/logout', null, a.token).catch(function () {}) : Promise.resolve();
       },
+      // Sign in with the Pixil app on this phone: resolves { user } once the player says yes there; rejects EXPIRED
+      // (5 minutes) or CANCELLED (cancelPixil). opts.notOpened(): the Pixil app didn't seem to open (maybe not installed)
+      viaPixil: viaPixil,
+      cancelPixil: function () { stopPixil(); },
       // the signed-in player's account token, for calls the game makes to the GameTok API itself (spending Pixils)
       token: function () { var a = auth(); return (a && a.token) || null; }
     },
@@ -381,7 +414,7 @@
     ready: function () {
       postToParent({
         type: 'GAMETOK_READY',
-        version: '1.4.0',
+        version: '1.5.0',
         creatorName: creatorName,
         creatorHandle: creatorHandle,
         title: gameTitle || document.title
