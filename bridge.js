@@ -238,7 +238,8 @@
       });
     });
   }
-  // Buying Pixils in a game's own app (v1.5): Apple's store through the app's PixilStore module (StoreKit 2), then the
+  // Buying Pixils in a game's own app (v1.5): Apple's or Google's store through the app's PixilStore module (StoreKit 2 /
+  // Play Billing; Android answers with platform 'android' and a purchase token), then the
   // Pixil API checks Apple's signature and credits the account; the purchase is finished only after that, so one
   // that never reached the API is sent again next time (retryPurchases).
   function storeModule() {
@@ -247,7 +248,7 @@
   }
   function verifyPurchase(p) {
     var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in to buy Pixils'));
-    return api('POST', '/tokbux/verify', { platform: 'ios', productId: p.productId, token: p.jws }, a.token).then(function (d) {
+    return api('POST', '/tokbux/verify', { platform: p.platform || 'ios', productId: p.productId, token: p.token || p.jws }, a.token).then(function (d) {
       // (a fresh session next time: it carries the new balance)
       return storeModule().finish({ transactionId: p.transactionId }).then(function () { cachedSession = null; return d; });
     });
