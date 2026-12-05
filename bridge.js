@@ -398,10 +398,16 @@
       viaPixil: viaPixil,
       cancelPixil: function () { stopPixil(); },
       // deletes the Pixil account for good (everywhere: Pixil and every game), then signs out here. Apple requires it in
-      // any app where an account can be made
-      deleteAccount: function () {
+      // any app where an account can be made. proof: the password (or, for an account with none, the username)
+      deleteAccount: function (proof) {
         var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in first'));
-        return api('DELETE', '/auth/delete-account', null, a.token).then(function () { store.set('gametok.auth', null); playerChanged(); return { deleted: true }; });
+        return api('DELETE', '/auth/delete-account', { password: proof, confirm: proof }, a.token).then(function () { store.set('gametok.auth', null); playerChanged(); return { deleted: true }; });
+      },
+      // spends Pixils on one of this game's items (a hero rental: '<game>:<hero>~<days>d') at the price the player was
+      // shown; rejects NOT_ENOUGH_TOKBUX or PRICE_CHANGED. The next session() carries the new balance and what they own.
+      spend: function (itemId, price) {
+        var a = auth(); if (!a || !a.token) return Promise.reject(bridgeError('NOT_SIGNED_IN', 'Sign in first'));
+        return api('POST', '/avatar/buy', { itemId: itemId, price: price }, a.token).then(function (d) { cachedSession = null; return d; });
       },
       // Friends are the Pixil account's (the people it follows): the same list in Pixil and every game.
       // findPlayers(text) -> [{ id, username, name, avatar }]; addFriend(id) -> { following: true } (never unfollows)
