@@ -1,4 +1,4 @@
-// Cloudflare Pages Function to serve the GameTOK website SPA with dynamic OG tags for /game/:id
+// Cloudflare Pages Function to serve the Pixil website SPA with dynamic OG tags for /game/:id
 const API_URL = 'https://gametok-backend-267787411422.europe-west2.run.app';
 
 function escapeHtml(str) {
@@ -39,7 +39,7 @@ export async function onRequest(context) {
   // Fallback defaults
   let gameName = gameId.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   let thumbnailUrl = `https://games.gametok.co/thumbnails/${encodeURIComponent(gameId)}.png`;
-  let gameDesc = `Play ${gameName} on GameTOK! Swipe, play, and compete with friends.`;
+  let gameDesc = `Play ${gameName} on Pixil! Swipe, play, and compete with friends.`;
 
   // Fetch real game metadata for rich social previews (iMessage, WhatsApp, Twitter, etc.)
   try {
@@ -57,8 +57,8 @@ export async function onRequest(context) {
 
   // an invite link (?with=<player>&from=<name>): the preview says who's asking
   const from = (url.searchParams.get('from') || '').replace(/[^\w .#-]/g, '').slice(0, 20).trim();
-  const pageUrl = `https://gametok.co/game/${encodeURIComponent(gameId)}${url.search}`;
-  const title = from ? `${from} invited you to play ${gameName} 🎮` : `Play ${gameName} on GameTok 🎮`;
+  const pageUrl = `https://pixil.fun/game/${encodeURIComponent(gameId)}${url.search}`;
+  const title = from ? `${from} invited you to play ${gameName} 🎮` : `Play ${gameName} on Pixil 🎮`;
   const desc = from ? `Tap to join their party. ${gameDesc} No download.` : `${gameDesc} Tap to play — no download.`;
 
   // Previews read the first tags they find, so the homepage's own title, description, canonical
@@ -73,7 +73,7 @@ export async function onRequest(context) {
     <link rel="canonical" href="${escapeHtml(pageUrl)}">
     <meta name="description" content="${escapeHtml(desc)}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="GameTok">
+    <meta property="og:site_name" content="Pixil">
     <meta property="og:title" content="${escapeHtml(title)}">
     <meta property="og:description" content="${escapeHtml(desc)}">
     <meta property="og:image" content="${escapeHtml(thumbnailUrl)}">

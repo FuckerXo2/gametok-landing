@@ -110,10 +110,10 @@ export default function PublishSheet({ draftId, defaultTitle, html, onClose, onP
 
         {error && <p className="publish-error">{error}</p>}
 
-        <p className="publish-terms">By publishing a game, you agree to GameTok's Terms.</p>
+        <p className="publish-terms">By publishing a game, you agree to Pixil's Terms.</p>
 
         <button className="publish-submit" onClick={submit} disabled={publishing}>
-          {publishing ? 'Publishing…' : 'Publish to GameTok'}
+          {publishing ? 'Publishing…' : 'Publish to Pixil'}
         </button>
       </div>
     </div>

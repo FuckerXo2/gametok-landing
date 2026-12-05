@@ -295,7 +295,7 @@ type Creator = {
 
 
 const PRICING_PLANS = [
-  { name: 'Starter', price: '$0', audience: 'For players and first-time builders.', features: ['Play community games', 'Create starter drafts', 'Public sharing', 'GameTok avatar profile'] },
+  { name: 'Starter', price: '$0', audience: 'For players and first-time builders.', features: ['Play community games', 'Create starter drafts', 'Public sharing', 'Pixil avatar profile'] },
   { name: 'Creator', price: '$19', audience: 'For creators building often.', features: ['More monthly generations', 'Private drafts', 'Priority preview builds', 'Export-ready project history'] },
   { name: 'Studio', price: '$79', audience: 'For teams and serious game channels.', features: ['Team workspace', 'Higher generation limits', 'Early model access', 'Priority support'] },
 ];
@@ -304,7 +304,7 @@ const FAQ_GROUPS = [
   {
     title: 'General',
     items: [
-      ['What is GameTok?', 'GameTok is an instant gaming platform where you can play games like No Rules FC, create, and share with friends.'],
+      ['What is Pixil?', 'Pixil is an instant gaming platform where you can play games like No Rules FC, create, and share with friends.'],
       ['Do I need to code?', 'No. The goal is to describe the game and let the system build a playable draft.'],
       ['Is the web app replacing mobile?', 'No. You can play directly on web and mobile in your browser or through the app.'],
     ],
@@ -320,7 +320,7 @@ const FAQ_GROUPS = [
 ];
 
 const CHANGELOG_ITEMS = [
-  { date: 'June 2026', title: 'Cinematic web home', text: 'GameTok web now has a video-first public home with a prompt composer and proof strip.' },
+  { date: 'June 2026', title: 'Cinematic web home', text: 'Pixil web now has a video-first public home with a prompt composer and proof strip.' },
   { date: 'June 2026', title: 'Hybrid Create direction', text: 'Desktop Create is moving toward a cinematic prompt workspace while mobile keeps the app-style Dream Forge.' },
   { date: 'June 2026', title: 'Google Sign-In web shell', text: 'Google Identity Services are wired on the frontend and ready for end-to-end OAuth verification.' },
 ];
@@ -619,7 +619,7 @@ const avatarUrl = (seed?: string | null, uri?: string | null, size = 128) => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-// Cloud save for games GameTok hosts (they load /cloud-save.js): a game asks for its save on start
+// Cloud save for games Pixil hosts (they load /cloud-save.js): a game asks for its save on start
 // and reports its saved data as it changes; both go to the signed-in player's account. Like the
 // player sessions below, the game is identified by its frame, never by what the message claims.
 function useGameCloudSave() {
@@ -734,7 +734,7 @@ async function request(endpoint: string, timeoutMs = 9000) {
 }
 
 function useGameTokData(targetGameId?: string | null) {
-  // No default game: the list is GameTok's real catalog (a /game/:id link adds its own game).
+  // No default game: the list is Pixil's real catalog (a /game/:id link adds its own game).
   const [games, setGames] = useState<Game[]>([]);
   const [creators, setCreators] = useState<Creator[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1212,7 +1212,7 @@ function modalTitle(modal: Modal) {
   if (modal === 'notifications') return 'Notifications';
   if (modal === 'creator-profile') return 'Creator';
   if (modal === 'message') return 'Message';
-  return 'Join GameTok';
+  return 'Join Pixil';
 }
 
 function EmptyAppState({ loading, title, text }: { loading?: boolean; title: string; text: string }) {
@@ -1220,7 +1220,7 @@ function EmptyAppState({ loading, title, text }: { loading?: boolean; title: str
     <section className="empty-app-state">
       {loading ? <RefreshCw className="spin" size={34} /> : <Gamepad2 size={34} />}
       <h2>{loading ? 'Loading games...' : title}</h2>
-      <p>{loading ? 'Pulling the live GameTok feed from the backend.' : text}</p>
+      <p>{loading ? 'Pulling the live Pixil feed from the backend.' : text}</p>
     </section>
   );
 }
@@ -1979,7 +1979,7 @@ function MarketingTopbar({
     <header className="marketing-topbar">
       <button className="desktop-wordmark" onClick={onHome}>
         <img src="/app-assets/icon.png" alt="" />
-        <strong>GameTok</strong>
+        <strong>Pixil</strong>
       </button>
       <nav className="marketing-nav">
         {MARKETING_NAV.map((item) => (
@@ -2005,7 +2005,7 @@ function MarketingFooter({ onPage, onCreate }: { onPage: (page: MarketingPage) =
     <footer className="marketing-footer">
       <div>
         <img src="/app-assets/icon.png" alt="" />
-        <strong>GameTok</strong>
+        <strong>Pixil</strong>
         <span>Playable social gaming.</span>
       </div>
       <nav>
@@ -2025,7 +2025,7 @@ function MarketingFooter({ onPage, onCreate }: { onPage: (page: MarketingPage) =
  * The page body, with no chrome around it. Lifted out so the same content can
  * render inside either shell — the marketing site for signed-out visitors, and
  * the app shell (sidebar, no marketing topbar or footer) for anyone who opened
- * it from inside GameTok via More. Same content, different frame.
+ * it from inside Pixil via More. Same content, different frame.
  */
 function MarketingPageBody({
   page,
@@ -2083,7 +2083,7 @@ function MarketingPageBody({
         <section className="marketing-pricing">
           {PRICING_PLANS.map((plan, index) => (
             <article key={plan.name} className={index === 1 ? 'featured' : ''}>
-              <span>{index === 1 ? 'Most useful' : 'GameTok'}</span>
+              <span>{index === 1 ? 'Most useful' : 'Pixil'}</span>
               <h2>{plan.name}</h2>
               <p>{plan.audience}</p>
               <strong>{plan.price}<small>/mo</small></strong>
@@ -2116,9 +2116,9 @@ function MarketingPageBody({
         <section className="earn-layout">
           <article>
             <h2>Creator growth loop</h2>
-            <p>GameTok should eventually reward the creators whose playable posts bring attention back to the platform. This v1 page explains the direction without wiring payments yet.</p>
+            <p>Pixil should eventually reward the creators whose playable posts bring attention back to the platform. This v1 page explains the direction without wiring payments yet.</p>
             <div className="earn-steps">
-              {['Create a playable game', 'Share gameplay clips', 'Bring players into GameTok'].map((step, index) => (
+              {['Create a playable game', 'Share gameplay clips', 'Bring players into Pixil'].map((step, index) => (
                 <span key={step}><strong>{index + 1}</strong>{step}</span>
               ))}
             </div>
@@ -2151,7 +2151,7 @@ function MarketingPageBody({
         <article className="legal-copy">
           <h2>{page === 'privacy' ? 'Privacy placeholder' : 'Terms placeholder'}</h2>
           <p>This page is a static v1 placeholder and needs final legal review before public launch.</p>
-          <p>GameTok should clearly explain account data, generated game content, uploads, analytics, ownership, moderation, and creator rights before production release.</p>
+          <p>Pixil should clearly explain account data, generated game content, uploads, analytics, ownership, moderation, and creator rights before production release.</p>
         </article>
       )}
 
@@ -2175,7 +2175,7 @@ function MarketingSiteTopbar({
     <header className="marketing-topbar">
       <button className="desktop-wordmark" onClick={onHome}>
         <img src="/app-assets/icon.png" alt="" />
-        <strong>GameTok</strong>
+        <strong>Pixil</strong>
       </button>
       <nav>
         <button onClick={() => onPage('games')}>Games</button>
@@ -2222,8 +2222,8 @@ function StaticMarketingPage({
   // second one. In the site frame the band IS the header.
   const ownsItsHeader = page === 'about' || page === 'blog';
   const pageTitle: Record<MarketingPage, string> = {
-    about: 'About GameTok',
-    games: 'Explore games made on GameTok',
+    about: 'About Pixil',
+    games: 'Explore games made on Pixil',
     pricing: 'Simple pricing',
     blog: 'Blog',
     changelog: 'Changelog',
@@ -2267,14 +2267,14 @@ function StaticMarketingPage({
 }
 
 function marketingSubtitle(page: MarketingPage, isPost: boolean) {
-  if (isPost) return 'A GameTok field note for the playable social web.';
-  if (page === 'about') return 'What GameTok is, who it is for, and where it is going.';
+  if (isPost) return 'A Pixil field note for the playable social web.';
+  if (page === 'about') return 'What Pixil is, who it is for, and where it is going.';
   if (page === 'games') return 'Discover No Rules FC and playable games built by creators.';
   if (page === 'pricing') return 'Static v1 pricing cards for product storytelling. Payments come later.';
   if (page === 'blog') return 'Updates on AI game creation, releases, and creator tools.';
-  if (page === 'changelog') return 'Everything changing as GameTok web grows from app replica to full product.';
+  if (page === 'changelog') return 'Everything changing as Pixil web grows from app replica to full product.';
   if (page === 'earn') return 'A creator-growth page for sharing playable games and bringing players back.';
-  if (page === 'faq') return 'Answers for builders, players, and anyone trying to understand GameTok web.';
+  if (page === 'faq') return 'Answers for builders, players, and anyone trying to understand Pixil web.';
   return 'Static v1 legal content for navigation completeness. Final review still required.';
 }
 
@@ -2299,8 +2299,8 @@ function DesktopExploreScreen({
       <header className="portal-header">
         <div className="portal-header-inner">
           <div className="portal-brand">
-            <img src="/about/icon.png" alt="GameTok" className="portal-logo" />
-            <span className="portal-brand-text">GameTOK</span>
+            <img src="/about/icon.png" alt="Pixil" className="portal-logo" />
+            <span className="portal-brand-text">Pixil</span>
           </div>
 
           <nav className="portal-nav">
@@ -2338,8 +2338,8 @@ function DesktopExploreScreen({
             <h1 className="portal-game-title">No Rules FC</h1>
 
             <div className="portal-creator-row">
-              <img src="/about/icon.png" alt="GameTok" className="portal-creator-avatar" />
-              <span>Published by <strong>GameTok</strong></span>
+              <img src="/about/icon.png" alt="Pixil" className="portal-creator-avatar" />
+              <span>Published by <strong>Pixil</strong></span>
               <span className="portal-verified">✓</span>
             </div>
 
@@ -2367,7 +2367,7 @@ function DesktopExploreScreen({
           <div className="portal-feature-card">
             <div className="portal-feature-icon">🎮</div>
             <h3>Instant Games</h3>
-            <p>Football, fighting, party games and more, made by GameTok and ready the moment you tap play.</p>
+            <p>Football, fighting, party games and more, made by Pixil and ready the moment you tap play.</p>
           </div>
 
           <div className="portal-feature-card">
@@ -2388,8 +2388,8 @@ function DesktopExploreScreen({
       <footer className="portal-footer">
         <div className="portal-footer-inner">
           <div className="portal-footer-left">
-            <img src="/about/icon.png" alt="GameTok" className="portal-footer-logo" />
-            <span>GameTOK © 2026. All rights reserved.</span>
+            <img src="/about/icon.png" alt="Pixil" className="portal-footer-logo" />
+            <span>Pixil © 2026. All rights reserved.</span>
           </div>
           <div className="portal-footer-links">
             <button onClick={() => onPage?.('about')}>About</button>
@@ -2578,7 +2578,7 @@ function DesktopAppSidebar({
     <aside className="desktop-app-sidebar">
       <button className="desktop-sidebar-logo" onClick={() => onTab('explore')}>
         <img src="/app-assets/icon.png" alt="" />
-        <strong>GameTok</strong>
+        <strong>Pixil</strong>
       </button>
 
       <nav className="desktop-sidebar-nav">
@@ -3039,11 +3039,11 @@ function LeaderboardSheet({ game }: { game: Game; creators: Creator[] }) {
 
 function ShareSheet({ game }: { game: Game }) {
   const [copied, setCopied] = useState(false);
-  const url = `https://gametok.co/game/${encodeURIComponent(game.id)}`;
+  const url = `https://pixil.fun/game/${encodeURIComponent(game.id)}`;
   const copy = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: game.name, text: `Play ${game.name} on GameTok`, url });
+        await navigator.share({ title: game.name, text: `Play ${game.name} on Pixil`, url });
       } else {
         await navigator.clipboard.writeText(url);
         setCopied(true);
@@ -3232,7 +3232,7 @@ function AuthSheet({
         <div className="auth-brand-mark">
           <img src="/app-assets/icon.png" alt="" />
         </div>
-        <h3>Pick your GameTok name</h3>
+        <h3>Pick your Pixil name</h3>
         <p className="auth-copy">This is the profile players will see on your games, scores, comments, and creator page.</p>
         <label className="auth-input-row">
           <User size={17} />

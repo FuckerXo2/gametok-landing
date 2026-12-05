@@ -69,7 +69,7 @@ export default function About({
       <section className="about-hero">
         <h1>Everyone has a game in them.</h1>
         <p>
-          GameTok lets anyone make a game by describing it, and lets anyone play what other
+          Pixil lets anyone make a game by describing it, and lets anyone play what other
           people made — instantly, with nothing to install.
         </p>
         <div className="about-hero-actions">

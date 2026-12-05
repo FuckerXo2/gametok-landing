@@ -85,7 +85,7 @@ export function BlogIndex({ onOpenPost }: { onOpenPost: (slug: string) => void }
   return (
     <section className="blog-index">
       <header className="blog-index-head">
-        <h1>GameTok Blog</h1>
+        <h1>Pixil Blog</h1>
         <p>Get the latest news and insights</p>
       </header>
 
@@ -133,7 +133,7 @@ export function BlogIndex({ onOpenPost }: { onOpenPost: (slug: string) => void }
             <footer>
               {post.authorAvatar && <img src={post.authorAvatar} alt="" />}
               <span>
-                <strong>{post.authorName || 'GameTok'}</strong>
+                <strong>{post.authorName || 'Pixil'}</strong>
                 <small>{formatDate(post.publishedAt || post.createdAt)}</small>
               </span>
             </footer>
@@ -210,7 +210,7 @@ export function BlogPost({ slug, onBack }: { slug: string; onBack: () => void })
 
       <footer className="blog-post-foot">
         {post!.authorAvatar && <img src={post!.authorAvatar} alt="" />}
-        <span>{post!.authorName || 'GameTok'}</span>
+        <span>{post!.authorName || 'Pixil'}</span>
       </footer>
     </article>
   );

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gametok.co/sitemap.xml
+Sitemap: https://pixil.fun/sitemap.xml

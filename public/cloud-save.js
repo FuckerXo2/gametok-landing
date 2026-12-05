@@ -12,7 +12,7 @@
   if (window.parent === window || window.__gtCloudSave) return;
   window.__gtCloudSave = true;
 
-  var PARENTS = /^https:\/\/(gametok\.co|games\.gametok\.co)$|^http:\/\/localhost(:\d+)?$/;
+  var PARENTS = /^https:\/\/(pixil\.fun|gametok\.co|games\.gametok\.co)$|^http:\/\/localhost(:\d+)?$/;
   var scope = location.pathname.replace(/[^/]*$/, '');
   var KEYS = '__gt_keys:' + scope;        // which keys this game owns, on this device
   var RESTORED = '__gt_restored:' + scope; // reloaded once already this visit
