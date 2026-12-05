@@ -131,7 +131,7 @@
 <aside class="drawer" id="drawer" aria-label="Account details"><button class="btn" style="float: right;" id="drawerClose">Close</button><div id="drawerBody"></div></aside>
 
 <script>
-const ROOT = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : 'https://gametok-backend-267787411422.us-central1.run.app';
+const ROOT = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : 'https://gametok-backend-267787411422.europe-west2.run.app';
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString());

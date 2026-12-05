@@ -53,7 +53,7 @@
 </div>
 </main>
 <script>
-  var API = 'https://gametok-backend-267787411422.us-central1.run.app/api';
+  var API = 'https://gametok-backend-267787411422.europe-west2.run.app/api';
   function call(method, path, body, token) {
     var h = { 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
     return fetch(API + path, { method: method, headers: h, body: JSON.stringify(body) }).then(function (r) {

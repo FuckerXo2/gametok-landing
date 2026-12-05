@@ -117,7 +117,7 @@
   var pendingSessions = {};
   var SESSION_TIMEOUT_MS = 6000;
   var currentPlayer = null;
-  var API_BASE = 'https://gametok-backend-267787411422.us-central1.run.app/api';
+  var API_BASE = 'https://gametok-backend-267787411422.europe-west2.run.app/api';
   var cachedSession = null; // { session, expiresAt }
 
   // Listen to incoming messages from the parent GameTok player
@@ -344,7 +344,7 @@
 
     // Who's playing? Resolves { player: { id, name, avatar, guest }, session, mode, expiresIn }.
     // player.id is unique to this player in your game only. Send `session` to your server and
-    // check it with POST https://gametok-backend-267787411422.us-central1.run.app/api/developer/sessions/verify
+    // check it with POST https://gametok-backend-267787411422.europe-west2.run.app/api/developer/sessions/verify
     // before trusting it. mode is 'test' in the dashboard test player and 'live' in GameTok.
     init: function () {
       return requestPlayerSession();

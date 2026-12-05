@@ -1,5 +1,5 @@
 // Cloudflare Pages Function to serve the GameTOK website SPA with dynamic OG tags for /game/:id
-const API_URL = 'https://gametok-backend-267787411422.us-central1.run.app';
+const API_URL = 'https://gametok-backend-267787411422.europe-west2.run.app';
 
 function escapeHtml(str) {
   if (!str) return '';

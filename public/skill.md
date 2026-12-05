@@ -91,7 +91,7 @@ If `index.html` does not already have `https://gametok.co/bridge.js`, insert:
 
 #### Option A: Hosted Game URL (Recommended for auto-updates)
 ```bash
-curl -s -X POST https://gametok-backend-267787411422.us-central1.run.app/api/publish \
+curl -s -X POST https://gametok-backend-267787411422.europe-west2.run.app/api/publish \
   -H "Authorization: Bearer $GAMETOK_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -107,7 +107,7 @@ If the game is contained in a single self-contained `index.html` (send it as the
 ```bash
 jq -n --rawfile html index.html --arg title "<GAME_TITLE>" \
   '{html: $html, title: $title, category: "arcade"}' \
-| curl -s -X POST https://gametok-backend-267787411422.us-central1.run.app/api/publish \
+| curl -s -X POST https://gametok-backend-267787411422.europe-west2.run.app/api/publish \
   -H "Authorization: Bearer $GAMETOK_API_KEY" \
   -H "Content-Type: application/json" --data-binary @-
 ```
@@ -148,7 +148,7 @@ Successful responses list the same `checks`; recommended ones (mobile viewport t
 
 ### Unpublishing (deleting) a game
 ```bash
-curl -s -X DELETE https://gametok-backend-267787411422.us-central1.run.app/api/developer/games/<gameId> \
+curl -s -X DELETE https://gametok-backend-267787411422.europe-west2.run.app/api/developer/games/<gameId> \
   -H "Authorization: Bearer $GAMETOK_API_KEY"
 ```
 Returns `{ "success": true, "deleted": "<gameId>" }`. Only the owner's key can delete a game.
