@@ -25,7 +25,9 @@ export async function onRequest(context) {
     return Response.redirect(url.toString(), 301);
   }
   if (host === 'gametok.co' || host === 'www.gametok.co') {
-    const stays = STAY_ON_GAMETOK.some((p) => url.pathname === p || (p.endsWith('/') && url.pathname.startsWith(p)));
+    // Pages serves /x.html at /x too (and 308s to it), so both spellings stay
+    const path = url.pathname.replace(/\.html$/, '');
+    const stays = STAY_ON_GAMETOK.some((p) => url.pathname === p || path === p.replace(/\.html$/, '') || (p.endsWith('/') && url.pathname.startsWith(p)));
     if (!stays && isPageView(context.request)) {
       url.hostname = HOME;
       return Response.redirect(url.toString(), 301);
