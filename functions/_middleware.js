@@ -20,7 +20,9 @@ function isPageView(request) {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const host = url.hostname;
-  if (host === 'www.pixil.fun' || host.endsWith('.pages.dev')) {
+  // Apple and Google check these files on every host the app claims and never follow a redirect
+  const linkFile = url.pathname === '/apple-app-site-association' || url.pathname.startsWith('/.well-known/');
+  if ((host === 'www.pixil.fun' || host.endsWith('.pages.dev')) && !linkFile) {
     url.hostname = HOME;
     return Response.redirect(url.toString(), 301);
   }

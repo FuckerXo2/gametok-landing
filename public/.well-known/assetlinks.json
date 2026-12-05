@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vogeza",
+      "sha256_cert_fingerprints": [
+        "60:9A:00:0D:4E:0D:BC:36:CC:33:27:89:98:7B:DC:05:DD:01:4E:AF:52:30:9B:19:7A:EA:CF:A1:F0:84:77:09",
+        "78:67:AA:0D:A1:52:23:46:48:69:D4:AA:DA:36:C5:54:43:06:DE:AC:FC:16:06:83:27:D1:4D:89:EA:37:BD:1B"
+      ]
+    }
+  }
+]
