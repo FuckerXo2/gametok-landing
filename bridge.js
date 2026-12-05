@@ -48,6 +48,7 @@
   var hasReferrer = document.referrer && (
     document.referrer.indexOf('gametok.co') !== -1 ||
     document.referrer.indexOf('games.gametok.co') !== -1 ||
+    document.referrer.indexOf('pixil.fun') !== -1 ||
     document.referrer.indexOf('localhost') !== -1
   );
 
