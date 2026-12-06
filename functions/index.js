@@ -69,17 +69,29 @@ export async function onRequest(context) {
 </html>`, { headers: { 'Content-Type': 'text/html;charset=UTF-8', 'Cache-Control': 'no-store', Vary: 'User-Agent, Cookie' } });
 }
 
-// Phones that chose "Continue in browser": like Roblox's mobile site, you browse the games here,
-// but Play (on each game's page, functions/game/[id].js) opens the app, or the store without it.
+// Phones that chose "Continue in browser": the app's Games home (gametok/src/components/GamesHome.tsx), same
+// layout and look, but every game opens its page (functions/game/[id].js), whose Play opens the app or the store.
+// No playing in the phone browser (like Roblox).
+const FEATURED_GAME = 'knockout';   // same as the app's
 async function mobileHome(ios) {
-  let games = [];
+  let games = [], live = {};
   try {
-    const res = await fetch(`${API_URL}/api/games`, { cf: { cacheTtl: 120 } });
+    const [res, lr] = await Promise.all([
+      fetch(`${API_URL}/api/games`, { cf: { cacheTtl: 120 } }),
+      fetch(`${API_URL}/api/games/live`).catch(() => null),
+    ]);
     if (res.ok) games = ((await res.json()).games || []).filter((g) => g.listed && g.status === 'published');
+    if (lr && lr.ok) live = (await lr.json()).playing || {};
   } catch (err) {}
   const store = ios ? APP_STORE : PLAY_STORE;
-  const cards = games.map((g) => `<a class="g" href="/game/${encodeURIComponent(g.id)}">
-    <img src="${e(g.thumbnail)}" alt="" loading="lazy"><b>${e(g.name)}</b><span>${e(g.tagline || '')}</span></a>`).join('');
+  const byPlays = [...games].sort((a, b) => (b.plays || 0) - (a.plays || 0));
+  const popular = byPlays.filter((g) => g.id !== FEATURED_GAME).slice(0, 5);
+  const rest = byPlays.filter((g) => !popular.includes(g));
+  const featured = rest.find((g) => g.id === FEATURED_GAME) || rest[0];
+  const grid = rest.filter((g) => g !== featured);
+  const meta = (g) => live[g.id] > 0 ? `<span class="m live"><i></i>${Number(live[g.id]).toLocaleString()} playing now</span>`
+    : `<span class="m">${e(g.tagline || '')}</span>`;
+  const card = (g, cls) => `<a class="${cls}" href="/game/${encodeURIComponent(g.id)}"><img src="${e(g.thumbnail)}" alt=""><b>${e(g.name)}</b>${meta(g)}</a>`;
   return new Response(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -87,33 +99,58 @@ async function mobileHome(ios) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pixil — games</title>
 <meta name="description" content="All our games in one app. Free.">
-<meta name="theme-color" content="#08060f">
+<meta name="theme-color" content="#08090a">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/about/icon.png">
 <meta name="apple-itunes-app" content="app-id=6757498584">
 <style>
   *{box-sizing:border-box;margin:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;background:#08060f;
-    padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
-  header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;
-    padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;background:rgba(8,6,15,.92);backdrop-filter:blur(12px);
-    border-bottom:1px solid rgba(255,255,255,.07)}
-  header img{width:34px;height:34px;border-radius:9px}
-  header strong{font-size:20px;font-weight:850;flex:1}
-  header a{padding:9px 16px;border-radius:12px;font-size:15px;font-weight:700;color:#fff;text-decoration:none;
-    background:linear-gradient(90deg,#0a6b4c,#0e8a62)}
-  h2{font-size:22px;font-weight:800;margin:20px 16px 12px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:0 16px}
-  .g{color:#fff;text-decoration:none;display:flex;flex-direction:column;min-width:0}
-  .g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#1a1626}
-  .g b{margin-top:8px;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .g span{margin-top:2px;font-size:13px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;background:#08090a;
+    padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+  a{color:#fff;text-decoration:none}
+  .top{position:relative;height:calc(env(safe-area-inset-top) + 236px);
+    background:radial-gradient(90% 85% at 75% 40%,rgba(71,171,154,.38) 0%,rgba(71,171,154,.1) 45%,rgba(8,9,10,0) 75%),
+      linear-gradient(180deg,#0d1514 0%,#08090a 100%)}
+  .bar{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 6px);display:flex;justify-content:space-between;align-items:center}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:850;font-size:19px}
+  .logo img{width:40px;height:40px;border-radius:20px}
+  .get{display:flex;align-items:center;gap:6px;background:#000;border-radius:999px;padding:5px 14px 5px 5px;font-weight:800;font-size:15px}
+  .get img{width:30px;height:30px;border-radius:15px}
+  .hey{position:absolute;left:18px;right:18px;top:calc(env(safe-area-inset-top) + 86px)}
+  .hey h1{font-size:26px;font-weight:900;letter-spacing:-.6px;line-height:29px}
+  .hey p{color:rgba(255,255,255,.65);font-size:14px;margin-top:8px}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:#47ab9a;border-radius:999px;padding:8px 14px;margin-top:12px;font-weight:800;font-size:14px}
+  h2{font-size:19px;font-weight:800;letter-spacing:-.2px;margin:20px 16px 10px}
+  .row{display:flex;gap:10px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+  .r{flex:0 0 150px;min-width:0}
+  .r img{width:150px;height:90px}
+  img{display:block;object-fit:cover;border-radius:14px;background:#181a1c}
+  .f{display:block;margin:0 16px 14px}
+  .f img,.c img{width:100%;height:120px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+  .c{min-width:0}
+  b{display:block;font-weight:700;font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m{display:block;color:rgba(255,255,255,.55);font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .live{color:#2fd17a;font-weight:700}
+  .live i{display:inline-block;width:7px;height:7px;border-radius:4px;background:#2fd17a;margin-right:5px}
 </style>
 </head>
 <body>
-<header><img src="/about/icon.png" alt=""><strong>Pixil</strong><a href="${store}">Get the app</a></header>
-<h2>Games</h2>
-<div class="grid">${cards}</div>
+<div class="top">
+  <div class="bar">
+    <span class="logo"><img src="/about/icon.png" alt="">Pixil</span>
+    <a class="get" href="${store}"><img src="/about/icon.png" alt="">Get the app</a>
+  </div>
+  <div class="hey">
+    <h1>Hey,<br>ready?</h1>
+    <p>Play with your friends in the Pixil app</p>
+    <a class="pill" href="${store}">Get Pixil free</a>
+  </div>
+</div>
+${popular.length ? `<h2>Popular</h2><div class="row">${popular.map((g) => card(g, 'r')).join('')}</div>` : ''}
+${featured ? `<h2>For you</h2>${card(featured, 'f')}` : ''}
+<div class="grid">${grid.map((g) => card(g, 'c')).join('')}</div>
 </body>
 </html>`, { headers: { 'Content-Type': 'text/html;charset=UTF-8', 'Cache-Control': 'no-store', Vary: 'User-Agent, Cookie' } });
 }
