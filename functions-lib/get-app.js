@@ -91,6 +91,11 @@ export function getAppPage(request, o) {
   ${open}
   ${platform === 'desktop' ? `<div class="desk">${stores}</div>` : stores}
 </main>
+${platform === 'desktop' ? '' : `<script>
+  // a phone never stays here: straight to the app (Android opens it, else the Play Store) or the App Store.
+  // (With the app installed, the link opens the app before this page loads.) If the browser blocks it, the buttons stay.
+  location.replace(${JSON.stringify(platform === 'android' ? openHref : APP_STORE)});
+</script>`}
 </body>
 </html>`, { headers: { 'Content-Type': 'text/html;charset=UTF-8', 'Cache-Control': 'public, max-age=300', Vary: 'User-Agent' } });
 }

@@ -91,7 +91,11 @@ async function mobileHome(ios) {
   const grid = rest.filter((g) => g !== featured);
   const meta = (g) => live[g.id] > 0 ? `<span class="m live"><i></i>${Number(live[g.id]).toLocaleString()} playing now</span>`
     : `<span class="m">${e(g.tagline || '')}</span>`;
-  const card = (g, cls) => `<a class="${cls}" href="/game/${encodeURIComponent(g.id)}"><img src="${e(g.thumbnail)}" alt=""><b>${e(g.name)}</b>${meta(g)}</a>`;
+  // tapping a game goes straight to the app at that game, or the store (no page in between).
+  // iOS: gametok.co/game/* is claimed by the app; without it -> pixil.fun/game/* -> the App Store.
+  const play = (g) => ios ? `https://gametok.co/game/${encodeURIComponent(g.id)}`
+    : `intent://game/${encodeURIComponent(g.id)}#Intent;scheme=gametok;package=com.vogeza;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE)};end`;
+  const card = (g, cls) => `<a class="${cls}" href="${e(play(g))}"><img src="${e(g.thumbnail)}" alt=""><b>${e(g.name)}</b>${meta(g)}</a>`;
   return new Response(`<!DOCTYPE html>
 <html lang="en">
 <head>
