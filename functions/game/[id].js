@@ -32,6 +32,7 @@ export async function onRequest(context) {
       : squadInvite ? `Your friend wants you in their squad. Open Pixil to join them.` : (gameDesc || `Play ${gameName} on Pixil.`),
     image,
     pageUrl: `https://pixil.fun/game/${encodeURIComponent(gameId)}${url.search}`,
+    openLabel: 'Play',
     appUrl: `gametok://game/${encodeURIComponent(gameId)}${url.search}`,   // keeps ?squad= / ?room= (a friend's invite)
     previewTitle: from ? `${from} invited you to play ${gameName} 🎮` : squadInvite ? `Join my squad in ${gameName} 🎮` : `Play ${gameName} on Pixil 🎮`,
     previewText: from ? `Tap to join them on Pixil. ${gameDesc}`.trim() : (gameDesc || `Play ${gameName} on Pixil.`),

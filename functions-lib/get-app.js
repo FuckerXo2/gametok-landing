@@ -20,7 +20,7 @@ function platformOf(request) {
 /**
  * @param {Request} request
  * @param {{ title: string, line: string, image: string, imageRound?: boolean, pageUrl: string,
- *           appUrl: string, previewTitle: string, previewText: string }} o
+ *           appUrl: string, previewTitle: string, previewText: string, openLabel?: string }} o
  */
 export function getAppPage(request, o) {
   const platform = platformOf(request);
@@ -28,7 +28,14 @@ export function getAppPage(request, o) {
   const stores = platform === 'ios' ? storeBtn(APP_STORE, 'Get Pixil on the App Store')
     : platform === 'android' ? storeBtn(PLAY_STORE, 'Get Pixil on Google Play')
     : storeBtn(APP_STORE, 'App Store') + storeBtn(PLAY_STORE, 'Google Play');
-  const open = platform === 'desktop' ? '' : `<a class="btn open" href="${escapeHtml(o.appUrl)}">Open in Pixil</a>`;
+  // the app if it's installed, else the store. Android: an intent link with the store as its fallback.
+  // iOS: a gametok:// link without the app shows Safari's "address is invalid", so use gametok.co/open,
+  // which the app claims; without the app it lands on /open (functions/open.js) -> the App Store.
+  const appPath = o.appUrl.replace(/^gametok:\/\//, '');
+  const openHref = platform === 'android'
+    ? `intent://${appPath}#Intent;scheme=gametok;package=com.vogeza;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE)};end`
+    : 'https://gametok.co/open';
+  const open = platform === 'desktop' ? '' : `<a class="btn open" href="${escapeHtml(openHref)}">${escapeHtml(o.openLabel || 'Open in Pixil')}</a>`;
   const e = escapeHtml;
   return new Response(`<!DOCTYPE html>
 <html lang="en">
@@ -59,7 +66,7 @@ export function getAppPage(request, o) {
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:max(24px,env(safe-area-inset-top)) 22px max(28px,env(safe-area-inset-bottom))}
   .card{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.2px;margin-bottom:28px}
+  .brand{color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.2px;margin-bottom:28px}
   .brand img{width:34px;height:34px;border-radius:9px}
   .art{width:100%;aspect-ratio:16/10;border-radius:22px;object-fit:cover;background:#0b241a;
     box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
@@ -68,7 +75,7 @@ export function getAppPage(request, o) {
   p{font-size:17px;line-height:1.4;color:rgba(255,255,255,.72);margin-bottom:28px}
   .btn{display:block;width:100%;padding:17px 20px;border-radius:16px;font-size:18px;font-weight:800;
     text-decoration:none;text-align:center;margin-bottom:12px}
-  .open{background:#19d3a2;color:#04140e}
+  .open{background:linear-gradient(90deg,#0a6b4c,#0e8a62);color:#fff}
   .store{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.16)}
   .open + .store{background:transparent}
   .desk{display:flex;gap:12px;width:100%}
@@ -77,7 +84,7 @@ export function getAppPage(request, o) {
 </head>
 <body>
 <main class="card">
-  <div class="brand"><img src="/about/icon.png" alt="">Pixil</div>
+  <a class="brand" href="/"><img src="/about/icon.png" alt="">Pixil</a>
   <img class="art${o.imageRound ? ' round' : ''}" src="${e(o.image)}" alt="">
   <h1>${e(o.title)}</h1>
   <p>${e(o.line)}</p>

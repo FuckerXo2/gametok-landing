@@ -4,14 +4,32 @@
     "details": [
       {
         "appID": "8GRX5F25PU.com.olasubomi.gametok",
-        "appIDs": ["8GRX5F25PU.com.olasubomi.gametok"],
-        "paths": ["/game/*", "/u/*"],
+        "appIDs": [
+          "8GRX5F25PU.com.olasubomi.gametok"
+        ],
+        "paths": [
+          "/game/*",
+          "/u/*",
+          "/open"
+        ],
         "components": [
-          { "/": "/game/*", "comment": "a shared game opens in Pixil" },
-          { "/": "/u/*", "comment": "a shared profile opens in Pixil" }
+          {
+            "/": "/game/*",
+            "comment": "a shared game opens in Pixil"
+          },
+          {
+            "/": "/u/*",
+            "comment": "a shared profile opens in Pixil"
+          },
+          {
+            "/": "/open",
+            "comment": "Continue in App on pixil.fun"
+          }
         ]
       }
     ]
   },
-  "webcredentials": { "apps": [] }
+  "webcredentials": {
+    "apps": []
+  }
 }
